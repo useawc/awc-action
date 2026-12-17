@@ -1,0 +1,982 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-workflow-control-plane.local/schemas/pr-acceptance-report.schema.json",
+  "title": "PR Acceptance Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "authority",
+    "status",
+    "source",
+    "project_id",
+    "candidate_hash",
+    "lock_hash",
+    "pr_currentness",
+    "requirements",
+    "checks",
+    "decisions",
+    "gradle_wall_ms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "mode": {
+      "enum": [
+        "shadow",
+        "fast",
+        "assurance",
+        "certified",
+        "advisory_ramp",
+        "strict"
+      ]
+    },
+    "authority": {
+      "enum": [
+        "advisory",
+        "strict",
+        "non_authorizing"
+      ]
+    },
+    "status": {
+      "enum": [
+        "preview",
+        "running",
+        "gated",
+        "blocked",
+        "failed",
+        "stale",
+        "complete",
+        "advisory_would_block"
+      ]
+    },
+    "strict_ready": {
+      "type": "boolean"
+    },
+    "verification_lane": {
+      "enum": [
+        "fast",
+        "assurance"
+      ]
+    },
+    "verification_timing": {
+      "enum": [
+        "pr_time_default",
+        "upfront_spec_required"
+      ]
+    },
+    "workflow_tier": {
+      "enum": [
+        "tier_0",
+        "tier_1",
+        "tier_2",
+        "minimal",
+        "standard",
+        "security-critical"
+      ]
+    },
+    "blast_radius_tier": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "blast_tier_0",
+        "blast_tier_1",
+        "blast_tier_2",
+        "blast_tier_3",
+        "unavailable",
+        null
+      ]
+    },
+    "onboarding_mode": {
+      "enum": [
+        "strict_enforced",
+        "advisory_ramp",
+        "loose"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "project_id": {
+      "$ref": "#/$defs/text"
+    },
+    "run_id": {
+      "$ref": "#/$defs/text"
+    },
+    "candidate_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "context_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "lock_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "execution_context": {
+      "$ref": "provider-execution-context.schema.json"
+    },
+    "verification_inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "policy_hash",
+        "manifest_hash",
+        "environment_hash"
+      ],
+      "properties": {
+        "kind": {
+          "const": "verification-input-manifest-v1"
+        },
+        "policy_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "manifest_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "environment_hash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "pr_currentness": {
+      "enum": [
+        "not_applicable",
+        "unconfirmed",
+        "confirmed",
+        "stale"
+      ]
+    },
+    "pr_checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "proof_tally": {
+      "$ref": "#/$defs/proofTally"
+    },
+    "diff_categories": {
+      "$ref": "#/$defs/diffCategories"
+    },
+    "ceremony_summary": {
+      "$ref": "#/$defs/ceremonySummary"
+    },
+    "requirements": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "review_status": {
+      "enum": [
+        "not_run",
+        "recorded",
+        "verified",
+        "blocked"
+      ]
+    },
+    "reviews": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/review"
+      }
+    },
+    "integrity_alerts": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/integrityAlert"
+      }
+    },
+    "daemon_runtime": {
+      "$ref": "#/$defs/jdkRuntimeRecord"
+    },
+    "task_runtimes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/jdkRuntimeRecord"
+      }
+    },
+    "selected_daemon_runtime": {
+      "$ref": "#/$defs/jdkRuntimeRecord"
+    },
+    "selected_task_runtimes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/jdkRuntimeRecord"
+      }
+    },
+    "observation_source": {
+      "enum": [
+        "runtime_observed",
+        "selected_pre_execution",
+        "none"
+      ]
+    },
+    "observation_completeness": {
+      "enum": [
+        "complete_runtime_observed",
+        "partial_runtime_observed",
+        "selected_pre_execution_only",
+        "none"
+      ]
+    },
+    "allowed_jvm_args": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "gradle_wall_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "markdown": {
+      "type": "string",
+      "maxLength": 65536
+    },
+    "review_outcome": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "refused",
+        "completed"
+      ]
+    },
+    "authority_facts": {
+      "$ref": "#/$defs/authorityFacts"
+    },
+    "review_experience": {
+      "$ref": "#/$defs/reviewExperienceProjection"
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "comparison",
+        "intent_sha256"
+      ],
+      "dependentRequired": {
+        "intent_path": [
+          "intent_file_sha256"
+        ],
+        "intent_file_sha256": [
+          "intent_path"
+        ]
+      },
+      "properties": {
+        "comparison": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base_ref",
+            "base_tip",
+            "merge_base",
+            "head",
+            "diff_hash",
+            "paths"
+          ],
+          "properties": {
+            "base_ref": {
+              "$ref": "#/$defs/text"
+            },
+            "base_tip": {
+              "$ref": "#/$defs/commit"
+            },
+            "merge_base": {
+              "$ref": "#/$defs/commit"
+            },
+            "head": {
+              "$ref": "#/$defs/commit"
+            },
+            "diff_hash": {
+              "$ref": "#/$defs/hash"
+            },
+            "paths": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "total_changed_paths": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "paths_truncated": {
+              "type": "boolean"
+            }
+          }
+        },
+        "intent_path": {
+          "$ref": "#/$defs/text"
+        },
+        "intent_file_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "intent_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "pull_request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repository",
+            "number",
+            "base",
+            "head",
+            "text_sha256"
+          ],
+          "properties": {
+            "repository": {
+              "$ref": "#/$defs/text"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "base": {
+              "$ref": "#/$defs/commit"
+            },
+            "head": {
+              "$ref": "#/$defs/commit"
+            },
+            "text_sha256": {
+              "$ref": "#/$defs/hash"
+            }
+          }
+        }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "source",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "unmet",
+            "uncovered",
+            "passed",
+            "waived",
+            "human_judgment"
+          ]
+        },
+        "check_id": {
+          "$ref": "#/$defs/text"
+        },
+        "test_selector": {
+          "$ref": "#/$defs/text"
+        },
+        "discrimination": {
+          "enum": [
+            "unproven",
+            "proven"
+          ]
+        },
+        "control_evidence_ref": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "task",
+        "status",
+        "verification_provenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "task": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "gated",
+            "failed",
+            "passed",
+            "budget_deferred",
+            "skipped_non_impacted"
+          ]
+        },
+        "verification_provenance": {
+          "enum": [
+            "intent_plugin_certified",
+            "gradle_task_wrapped",
+            "locked_command",
+            "code_graph_selected"
+          ]
+        },
+        "lane": {
+          "enum": [
+            "fast",
+            "assurance"
+          ]
+        },
+        "deferred_reason": {
+          "$ref": "#/$defs/text"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observation_source": {
+          "enum": [
+            "runtime_observed",
+            "selected_pre_execution",
+            "none"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "observation_completeness": {
+          "type": "string",
+          "enum": [
+            "complete_runtime_observed",
+            "partial_runtime_observed",
+            "selected_pre_execution_only",
+            "none"
+          ]
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/text"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "card_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "$ref": "#/$defs/text"
+        },
+        "recommended_action": {
+          "$ref": "#/$defs/text"
+        },
+        "target_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "target_hash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "proofTally": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "obligations_total",
+        "obligations_passed",
+        "obligations_unmet",
+        "obligations_uncovered",
+        "checks_total",
+        "checks_passed",
+        "checks_failed",
+        "checks_deferred",
+        "blocking_decisions"
+      ],
+      "properties": {
+        "obligations_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "obligations_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "obligations_waived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "obligations_human_judgment": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "obligations_unmet": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "obligations_uncovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_deferred": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocking_decisions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "diffCategories": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "total_paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rename_move": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "formatting_only": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "build_or_config": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "docs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "authored_behavioral": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ceremonySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "human_stops": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reused_approvals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budget_max_stops": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "within_budget": {
+          "type": "boolean"
+        },
+        "interactive_prompt_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manual_edit_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_human_interaction_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_wall_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gradle_wall_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budget_max_human_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "false_block_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "override_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalation_reasons": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "finding"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/text"
+        },
+        "finding": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "jdkRuntimeRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "version"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "daemon",
+            "task"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/text"
+        },
+        "vendor": {
+          "$ref": "#/$defs/text"
+        },
+        "implementor": {
+          "$ref": "#/$defs/text"
+        },
+        "arch": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "home_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "observation_source": {
+          "enum": [
+            "runtime_observed",
+            "selected_pre_execution"
+          ]
+        }
+      }
+    },
+    "integrityAlert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "summary"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "test_deleted",
+            "test_disabled",
+            "assertion_weakened",
+            "gate_weakened",
+            "suppression_added",
+            "baseline_expanded",
+            "alerts_truncated"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "authorityFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review_completed",
+        "advisory_result",
+        "strict_acceptance",
+        "merge_release_authorization"
+      ],
+      "properties": {
+        "review_completed": {
+          "type": "boolean"
+        },
+        "advisory_result": {
+          "type": "boolean"
+        },
+        "strict_acceptance": {
+          "type": "boolean"
+        },
+        "merge_release_authorization": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reviewExperienceCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "selection",
+        "availability"
+      ],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "entry_point",
+            "presentation",
+            "execution_location"
+          ]
+        },
+        "selection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "owning_gap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "required_setup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
+    "reviewExperiencePlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_placement",
+        "credential_placement",
+        "evidence_placement"
+      ],
+      "properties": {
+        "source_placement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "credential_placement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "evidence_placement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "reviewExperienceProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_point",
+        "presentations",
+        "execution_location",
+        "output_destinations",
+        "placement",
+        "decision_authority",
+        "authority_facts",
+        "capabilities"
+      ],
+      "properties": {
+        "entry_point": {
+          "type": "string",
+          "enum": [
+            "task_ticket",
+            "local_command",
+            "agent_hooks",
+            "github_event"
+          ]
+        },
+        "presentations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "local_evidence_review",
+              "review_stamp",
+              "pr_summary",
+              "inline_findings"
+            ]
+          }
+        },
+        "execution_location": {
+          "type": "string",
+          "enum": [
+            "local",
+            "customer_ci",
+            "customer_cloud",
+            "self_hosted_actions",
+            "managed_cloud",
+            "paired_local"
+          ]
+        },
+        "effective_execution_mode": {
+          "type": "string",
+          "enum": [
+            "operator_trusted_local",
+            "enforced_isolation",
+            "unknown"
+          ]
+        },
+        "output_destinations": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "placement": {
+          "$ref": "#/$defs/reviewExperiencePlacement"
+        },
+        "decision_authority": {
+          "type": "string",
+          "enum": [
+            "advisory",
+            "strict",
+            "non_authorizing"
+          ]
+        },
+        "authority_facts": {
+          "$ref": "#/$defs/authorityFacts"
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/reviewExperienceCapability"
+          }
+        },
+        "setup_gaps": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "standalone_local": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

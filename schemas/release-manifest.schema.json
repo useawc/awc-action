@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-workflow-control-plane.local/schemas/release-manifest.schema.json",
+  "title": "PublicReleaseManifest",
+  "description": "Immutable Option 2 public CLI release manifest binding a semver tag and 40-hex commit to four native OS/arch binary archives, SHA-256 checksums, truthful provenance lanes, signing metadata, and Apache-2.0 companion artifacts.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tag",
+    "version",
+    "commit",
+    "built_at",
+    "license_boundary",
+    "signing_state",
+    "assets",
+    "public_artifacts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+      "maxLength": 128
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+      "maxLength": 127
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "built_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "license_boundary": {
+      "const": "option_2_free_signed_binary_apache2_wrapper"
+    },
+    "signing_state": {
+      "enum": [
+        "unsigned_dry_run",
+        "cosign_signed_release",
+        "signed_release"
+      ]
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/releaseAsset"
+      }
+    },
+    "public_artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/publicArtifact"
+      }
+    },
+    "manifest_signing": {
+      "$ref": "#/$defs/cosignSignature"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "signing_state": {
+            "const": "signed_release"
+          }
+        },
+        "required": [
+          "signing_state"
+        ]
+      },
+      "then": {
+        "required": [
+          "manifest_signing"
+        ],
+        "properties": {
+          "assets": {
+            "items": {
+              "properties": {
+                "signing": {
+                  "properties": {
+                    "status": {
+                      "const": "signed"
+                    }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "os": {
+                        "const": "darwin"
+                      }
+                    },
+                    "required": [
+                      "os"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "signing": {
+                        "required": [
+                          "apple_notarization"
+                        ],
+                        "properties": {
+                          "apple_notarization": {
+                            "properties": {
+                              "developer_id_signed": {
+                                "const": true
+                              },
+                              "notarized": {
+                                "const": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "os": {
+                        "const": "linux"
+                      }
+                    },
+                    "required": [
+                      "os"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "signing": {
+                        "required": [
+                          "cosign"
+                        ],
+                        "not": {
+                          "required": [
+                            "apple_notarization"
+                          ]
+                        },
+                        "properties": {
+                          "cosign": {
+                            "required": [
+                              "bundle",
+                              "bundle_sha256",
+                              "certificate_identity",
+                              "certificate_oidc_issuer"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "signing_state": {
+            "const": "cosign_signed_release"
+          }
+        },
+        "required": [
+          "signing_state"
+        ]
+      },
+      "then": {
+        "required": [
+          "manifest_signing"
+        ],
+        "properties": {
+          "assets": {
+            "items": {
+              "properties": {
+                "signing": {
+                  "required": [
+                    "cosign"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "signed"
+                    },
+                    "cosign": {
+                      "required": [
+                        "bundle",
+                        "bundle_sha256",
+                        "certificate_identity",
+                        "certificate_oidc_issuer"
+                      ]
+                    }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "os": {
+                        "const": "darwin"
+                      }
+                    },
+                    "required": [
+                      "os"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "signing": {
+                        "required": [
+                          "apple_notarization",
+                          "cosign"
+                        ],
+                        "properties": {
+                          "apple_notarization": {
+                            "properties": {
+                              "developer_id_signed": {
+                                "const": false
+                              },
+                              "notarized": {
+                                "const": false
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "os": {
+                        "const": "linux"
+                      }
+                    },
+                    "required": [
+                      "os"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "signing": {
+                        "required": [
+                          "cosign"
+                        ],
+                        "not": {
+                          "required": [
+                            "apple_notarization"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "signing_state": {
+            "const": "unsigned_dry_run"
+          }
+        },
+        "required": [
+          "signing_state"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "manifest_signing"
+          ]
+        },
+        "properties": {
+          "assets": {
+            "items": {
+              "properties": {
+                "signing": {
+                  "properties": {
+                    "status": {
+                      "const": "unsigned_dry_run"
+                    },
+                    "apple_notarization": {
+                      "properties": {
+                        "developer_id_signed": {
+                          "const": false
+                        },
+                        "notarized": {
+                          "const": false
+                        }
+                      }
+                    }
+                  },
+                  "not": {
+                    "required": [
+                      "cosign"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "releaseAsset": {
+      "type": "object",
+      "required": [
+        "os",
+        "arch",
+        "min_os",
+        "archive",
+        "binary",
+        "sha256",
+        "binary_sha256",
+        "size",
+        "provenance_lanes",
+        "signing"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "enum": [
+            "darwin",
+            "linux"
+          ]
+        },
+        "arch": {
+          "enum": [
+            "arm64",
+            "amd64"
+          ]
+        },
+        "min_os": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "archive": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "not": {
+            "pattern": "\\.\\."
+          }
+        },
+        "binary": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "not": {
+            "pattern": "\\.\\."
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "binary_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 268435456
+        },
+        "provenance_lanes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "intent_plugin_certified",
+              "gradle_task_wrapped"
+            ]
+          }
+        },
+        "signing": {
+          "$ref": "#/$defs/assetSigning"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "os": {
+                "const": "darwin"
+              },
+              "arch": {
+                "const": "arm64"
+              }
+            },
+            "required": [
+              "os",
+              "arch"
+            ]
+          },
+          "then": {
+            "properties": {
+              "provenance_lanes": {
+                "minItems": 2,
+                "maxItems": 2,
+                "contains": {
+                  "const": "intent_plugin_certified"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "provenance_lanes": {
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "const": "gradle_task_wrapped"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "os": {
+                "const": "darwin"
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min_os": {
+                "const": "macOS 13+"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "os": {
+                "const": "linux"
+              }
+            },
+            "required": [
+              "os"
+            ]
+          },
+          "then": {
+            "properties": {
+              "min_os": {
+                "const": "Ubuntu 22.04+ (glibc 2.35+)"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "assetSigning": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "unsigned_dry_run",
+            "signed"
+          ]
+        },
+        "apple_notarization": {
+          "$ref": "#/$defs/appleNotarization"
+        },
+        "cosign": {
+          "$ref": "#/$defs/cosignSignature"
+        }
+      }
+    },
+    "appleNotarization": {
+      "type": "object",
+      "required": [
+        "developer_id_signed",
+        "notarized"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "developer_id_signed": {
+          "type": "boolean"
+        },
+        "notarized": {
+          "type": "boolean"
+        },
+        "stapled": {
+          "type": "boolean"
+        },
+        "submission_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "cosignSignature": {
+      "type": "object",
+      "required": [
+        "bundle",
+        "certificate_identity",
+        "certificate_oidc_issuer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bundle": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,160}\\.sigstore\\.json$",
+          "not": {
+            "pattern": "\\.\\."
+          }
+        },
+        "bundle_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "certificate_identity": {
+          "type": "string",
+          "pattern": "^https://github\\.com/useawc/[A-Za-z0-9._-]+/\\.github/workflows/release-cli\\.yml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+          "not": {
+            "pattern": "\\.\\."
+          },
+          "maxLength": 256
+        },
+        "certificate_oidc_issuer": {
+          "const": "https://token.actions.githubusercontent.com"
+        }
+      }
+    },
+    "publicArtifact": {
+      "type": "object",
+      "required": [
+        "kind",
+        "path",
+        "license",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "license",
+            "action",
+            "schema",
+            "homebrew_formula",
+            "checksums",
+            "manifest_signature"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "license": {
+          "const": "Apache-2.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 268435456
+        }
+      }
+    }
+  }
+}

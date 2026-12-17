@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-workflow-control-plane.local/schemas/bundle-trust-config.schema.json",
+  "title": "AcceptanceBundleTrustConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "require_signing_time_proof": {
+      "type": "boolean"
+    },
+    "ed25519_keys": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/ed25519Key"
+      }
+    },
+    "x509_roots": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/x509Root"
+      }
+    },
+    "allowed_oidc_identities": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/oidcIdentityPolicy"
+      }
+    },
+    "timestamp_authorities": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/timestampAuthority"
+      }
+    },
+    "revoked_key_ids": {
+      "type": "array",
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "revoked_approval_ids": {
+      "type": "array",
+      "maxItems": 512,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    }
+  },
+  "$defs": {
+    "ed25519Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_id",
+        "public_key"
+      ],
+      "properties": {
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "public_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "not_before": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "not_after": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "x509Root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pem"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "pem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "fulcio_root",
+            "intermediate",
+            "enterprise_ca"
+          ]
+        }
+      }
+    },
+    "oidcIdentityPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "subject_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "workflow_identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
+    "timestampAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "rfc3161_tsa",
+            "rekor_checkpoint_ed25519",
+            "rekor_set_ecdsa_p256"
+          ]
+        },
+        "pem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "public_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "log_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    }
+  }
+}

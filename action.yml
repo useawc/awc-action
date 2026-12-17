@@ -1,0 +1,81 @@
+name: AWC PR Acceptance Report
+description: Run AWC shadow or strict PR verification and publish local Markdown, JSON, and step summary reports with zero default PR writebacks.
+inputs:
+  awc-path:
+    description: Optional absolute path to a pre-installed AWC binary from the trusted workflow (overrides HTTPS release auto-download).
+    required: false
+  awc-sha256:
+    description: Expected SHA-256 of the exact AWC binary, as 64 lowercase hex characters. Required when awc-path is set, or as a direct binary pin when manifest-sha256 is unset.
+    required: false
+  awc-version:
+    description: Pinned immutable AWC release tag or semver version (for example v0.1.0-alpha.1) used for HTTPS auto-download when awc-path is unset.
+    required: false
+  release-base-url:
+    description: Public HTTPS base URL serving tagged AWC release manifests and binary archives.
+    required: false
+    default: https://github.com/useawc/awc/releases/download
+  manifest-sha256:
+    description: Expected 64 lowercase hex SHA-256 digest of release-manifest.json for pinned HTTPS auto-download verification.
+    required: false
+  allow-unsigned-dry-run:
+    description: Explicitly permit Stage 1 unsigned_dry_run release manifests during dry-run rehearsals only (must remain false in production).
+    required: false
+    default: 'false'
+  checkout:
+    description: Project checkout directory at the actual PR head with base history.
+    required: true
+  trusted-head:
+    description: Exact 40-hex PR head independently authorized for local execution. Leave empty for read-only preview.
+    required: false
+  event-path:
+    description: Trusted pull_request event path.
+    required: false
+    default: ${{ github.event_path }}
+  live-read:
+    description: Compare the pinned event with a scoped read-only GET of the GitHub PR (set false for local git-diff mode).
+    required: false
+    default: 'true'
+  require-strict:
+    description: Fail the Action unless the report is strict_ready (advisory_would_block remains visible and exits 0 when false).
+    required: false
+    default: 'false'
+  github-token:
+    description: Optional read-only GitHub token (contents read, pull-requests read) passed solely via AWC_GITHUB_TOKEN for private-repo PR live-read. Never logged or used for writebacks.
+    required: false
+  write-summary:
+    description: Write a bounded, redacted Markdown PR Acceptance Report to GITHUB_STEP_SUMMARY when set.
+    required: false
+    default: 'true'
+outputs:
+  json:
+    description: Local JSON report path.
+    value: ${{ steps.verify.outputs.json }}
+  markdown:
+    description: Local Markdown report path.
+    value: ${{ steps.verify.outputs.markdown }}
+  status:
+    description: Typed advisory report status.
+    value: ${{ steps.verify.outputs.status }}
+  strict-ready:
+    description: Whether the report is strict_ready (advisory_would_block is non-authorizing).
+    value: ${{ steps.verify.outputs.strict_ready }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        AWC_BIN: ${{ inputs.awc-path }}
+        AWC_BINARY_SHA256: ${{ inputs.awc-sha256 }}
+        AWC_VERSION: ${{ inputs.awc-version }}
+        AWC_RELEASE_BASE_URL: ${{ inputs.release-base-url }}
+        AWC_MANIFEST_SHA256: ${{ inputs.manifest-sha256 }}
+        AWC_ALLOW_UNSIGNED_DRY_RUN: ${{ inputs.allow-unsigned-dry-run }}
+        AWC_CHECKOUT: ${{ inputs.checkout }}
+        AWC_TRUSTED_HEAD: ${{ inputs.trusted-head }}
+        AWC_EVENT_FILE: ${{ inputs.event-path }}
+        AWC_PR_LIVE_READ: ${{ inputs.live-read }}
+        AWC_REQUIRE_STRICT: ${{ inputs.require-strict }}
+        AWC_GITHUB_TOKEN: ${{ inputs.github-token }}
+        AWC_WRITE_SUMMARY: ${{ inputs.write-summary }}
+      run: bash "$GITHUB_ACTION_PATH/verify.sh"

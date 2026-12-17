@@ -1,0 +1,872 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-workflow-control-plane.local/schemas/acceptance-bundle.schema.json",
+  "title": "SignedAcceptanceBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "project_id",
+    "workflow_run_id",
+    "exported_at",
+    "authority",
+    "strict_authorizing",
+    "policy_hash",
+    "lock_hash",
+    "source_identity",
+    "intent_obligations",
+    "deterministic_evidence",
+    "reviews",
+    "human_decisions",
+    "residual_risks",
+    "runtime_provenance",
+    "redaction_attestation",
+    "canonical_payload_sha256",
+    "signatures"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "bundle_id": {
+      "$ref": "#/$defs/text"
+    },
+    "project_id": {
+      "$ref": "#/$defs/text"
+    },
+    "workflow_run_id": {
+      "$ref": "#/$defs/text"
+    },
+    "artifact_id": {
+      "$ref": "#/$defs/text"
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "strict",
+        "advisory",
+        "non_authorizing"
+      ]
+    },
+    "strict_authorizing": {
+      "type": "boolean"
+    },
+    "onboarding_mode": {
+      "type": "string",
+      "enum": [
+        "strict_enforced",
+        "advisory_ramp",
+        "loose"
+      ]
+    },
+    "workflow_tier": {
+      "type": "string",
+      "enum": [
+        "tier_0",
+        "tier_1",
+        "tier_2",
+        "minimal",
+        "standard",
+        "security-critical"
+      ]
+    },
+    "quality_mode": {
+      "type": "string",
+      "enum": [
+        "strict",
+        "loose"
+      ]
+    },
+    "required_review_kinds": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "policy_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "lock_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "context_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "spec_bundle_hash": {
+      "$ref": "#/$defs/hash"
+    },
+    "execution_context": {
+      "$ref": "provider-execution-context.schema.json"
+    },
+    "source_identity": {
+      "$ref": "#/$defs/sourceIdentity"
+    },
+    "intent_obligations": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/intentObligation"
+      }
+    },
+    "deterministic_evidence": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/deterministicEvidenceItem"
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/reviewRecord"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/findingRecord"
+      }
+    },
+    "human_decisions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/humanDecision"
+      }
+    },
+    "residual_risks": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/residualRisk"
+      }
+    },
+    "runtime_provenance": {
+      "$ref": "#/$defs/runtimeProvenance"
+    },
+    "redaction_attestation": {
+      "$ref": "#/$defs/redactionAttestation"
+    },
+    "canonical_payload_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/signatureEnvelope"
+      }
+    },
+    "verification_lane": {
+      "type": "string",
+      "enum": [
+        "fast",
+        "assurance"
+      ]
+    },
+    "required_checks": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/requiredCheck"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "strict_authorizing": {
+            "const": true
+          }
+        },
+        "required": [
+          "strict_authorizing"
+        ]
+      },
+      "then": {
+        "properties": {
+          "authority": {
+            "const": "strict"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "jdkRuntimeRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "version"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "daemon",
+            "task"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/text"
+        },
+        "vendor": {
+          "$ref": "#/$defs/text"
+        },
+        "implementor": {
+          "$ref": "#/$defs/text"
+        },
+        "arch": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "home_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "observation_source": {
+          "type": "string",
+          "enum": [
+            "runtime_observed",
+            "selected_pre_execution"
+          ]
+        }
+      }
+    },
+    "sourceIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head_sha"
+      ],
+      "properties": {
+        "head_sha": {
+          "$ref": "#/$defs/commit"
+        },
+        "base_sha": {
+          "$ref": "#/$defs/commit"
+        },
+        "merge_base": {
+          "$ref": "#/$defs/commit"
+        },
+        "patch_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "git_fingerprint_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "content_fingerprint_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "verification_identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "policy_hash",
+            "manifest_hash",
+            "environment_hash"
+          ],
+          "properties": {
+            "kind": {
+              "const": "verification-input-manifest-v1"
+            },
+            "policy_hash": {
+              "$ref": "#/$defs/hash"
+            },
+            "manifest_hash": {
+              "$ref": "#/$defs/hash"
+            },
+            "environment_hash": {
+              "$ref": "#/$defs/hash"
+            }
+          }
+        }
+      }
+    },
+    "intentObligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "source",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "waived",
+            "human_judgment",
+            "unmet",
+            "uncovered",
+            "pending"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "waiver_decision_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "judgment_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "discrimination": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "unproven",
+            "not_required"
+          ]
+        },
+        "control_evidence_ref": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "deterministicEvidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "criterion_id",
+        "evidence_type",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "criterion_id": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence_type": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "pending",
+            "stale"
+          ]
+        },
+        "verification_provenance": {
+          "$ref": "#/$defs/text"
+        },
+        "invocation_id": {
+          "$ref": "#/$defs/text"
+        },
+        "locator": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "semantic_digest": {
+          "$ref": "#/$defs/hash"
+        },
+        "observation_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "observation_source": {
+          "type": "string",
+          "enum": [
+            "runtime_observed",
+            "selected_pre_execution",
+            "none"
+          ]
+        },
+        "daemon_runtime": {
+          "$ref": "#/$defs/jdkRuntimeRecord"
+        },
+        "task_runtimes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/jdkRuntimeRecord"
+          }
+        },
+        "selected_daemon_runtime": {
+          "$ref": "#/$defs/jdkRuntimeRecord"
+        },
+        "selected_task_runtimes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/jdkRuntimeRecord"
+          }
+        },
+        "allowed_jvm_args": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "reviewRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_id",
+        "review_kind",
+        "verdict",
+        "envelope_hash"
+      ],
+      "properties": {
+        "execution_id": {
+          "$ref": "#/$defs/text"
+        },
+        "review_kind": {
+          "type": "string",
+          "enum": [
+            "engineering",
+            "red-team",
+            "finding_verifier"
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/text"
+        },
+        "envelope_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "execution_identity": {
+          "$ref": "#/$defs/text"
+        },
+        "effective_filesystem_access": {
+          "type": "string",
+          "enum": [
+            "read_only",
+            "workspace_write",
+            "unrestricted",
+            "unknown"
+          ]
+        },
+        "attestation_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Completion timestamp from the authenticated review envelope; required (with the live envelope) to prove that a later approving re-review supersedes an earlier non-approving verdict of the same kind."
+        }
+      }
+    },
+    "findingRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_finding_id",
+        "severity",
+        "status",
+        "blocking",
+        "summary"
+      ],
+      "properties": {
+        "canonical_finding_id": {
+          "$ref": "#/$defs/text"
+        },
+        "severity": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "$ref": "#/$defs/text"
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "verified_true_positive",
+            "downgraded_advisory",
+            "rejected_false_positive",
+            "duplicate_merged",
+            "inconclusive"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "file": {
+          "$ref": "#/$defs/text"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "constituents": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate_id", "execution_id"],
+            "properties": {
+              "candidate_id": {"$ref": "#/$defs/text"},
+              "execution_id": {"$ref": "#/$defs/text"},
+              "file": {"$ref": "#/$defs/text"},
+              "line": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "verifier_execution_id": {
+          "$ref": "#/$defs/text"
+        },
+        "waiver_decision_ref": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "humanDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "approval_type",
+        "state",
+        "target_ref",
+        "target_hash"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "approval_type": {
+          "$ref": "#/$defs/text"
+        },
+        "state": {
+          "$ref": "#/$defs/text"
+        },
+        "target_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "target_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "decided_by_actor_id": {
+          "$ref": "#/$defs/text"
+        },
+        "authority_revision": {
+          "$ref": "#/$defs/text"
+        },
+        "rationale": {
+          "$ref": "#/$defs/text"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "residualRisk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "category": {
+          "$ref": "#/$defs/text"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/text"
+        },
+        "decision_ref": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "runtimeProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_source",
+        "jdk_provenance_validated"
+      ],
+      "properties": {
+        "observation_source": {
+          "type": "string",
+          "enum": [
+            "runtime_observed",
+            "selected_pre_execution",
+            "none"
+          ]
+        },
+        "observation_completeness": {
+          "type": "string",
+          "enum": [
+            "complete_runtime_observed",
+            "partial_runtime_observed",
+            "selected_pre_execution_only",
+            "none"
+          ]
+        },
+        "jdk_provenance_validated": {
+          "type": "boolean"
+        },
+        "daemon_runtime": {
+          "$ref": "#/$defs/jdkRuntimeRecord"
+        },
+        "task_runtimes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/jdkRuntimeRecord"
+          }
+        },
+        "selected_daemon_runtime": {
+          "$ref": "#/$defs/jdkRuntimeRecord"
+        },
+        "selected_task_runtimes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/jdkRuntimeRecord"
+          }
+        },
+        "allowed_jvm_args": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "container_isolation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/text"
+            },
+            "image_digest": {
+              "$ref": "#/$defs/hash"
+            },
+            "network_disabled": {
+              "type": "boolean"
+            },
+            "uds_egress_proxy": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "redactionAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_version",
+        "post_redaction_secret_scan",
+        "redacted_span_count"
+      ],
+      "properties": {
+        "policy_version": {
+          "$ref": "#/$defs/text"
+        },
+        "post_redaction_secret_scan": {
+          "const": "clean"
+        },
+        "redacted_span_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "verificationMaterial": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rfc3161_timestamp_der_base64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "signed_entry_timestamp_base64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "rekor_checkpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "rekor_body_base64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "rekor_log_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rekor_log_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "integrated_time": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "signatureEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "signature"
+      ],
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "ed25519",
+            "cosign_ecdsa_p256_sha256",
+            "x509_oidc_fulcio"
+          ]
+        },
+        "key_id": {
+          "$ref": "#/$defs/text"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "certificate_pem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "chain_pem": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768
+          }
+        },
+        "oidc_issuer": {
+          "$ref": "#/$defs/text"
+        },
+        "oidc_subject": {
+          "$ref": "#/$defs/text"
+        },
+        "workflow_identity": {
+          "$ref": "#/$defs/text"
+        },
+        "verification_material": {
+          "$ref": "#/$defs/verificationMaterial"
+        }
+      }
+    },
+    "requiredCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "disposition",
+        "status"
+      ],
+      "properties": {
+        "check_id": {
+          "$ref": "#/$defs/text"
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "executed",
+            "mechanically_skipped",
+            "budget_deferred",
+            "not_run"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "deferred",
+            "not_run"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    }
+  }
+}

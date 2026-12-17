@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-workflow-control-plane.local/schemas/provider-execution-context.schema.json",
+  "title": "ProviderExecutionContext",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "selected_mode", "governing_policy_hash", "decision_ref", "authority", "declared_permissions", "observed_permissions", "confinement", "context_hash"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "selected_mode": { "enum": ["operator_trusted_local", "enforced_isolation", "unknown"] },
+    "governing_policy_hash": { "type": "string", "minLength": 1 },
+    "decision_ref": { "type": "string", "minLength": 1 },
+    "authority": { "$ref": "#/$defs/authority" },
+    "declared_permissions": { "$ref": "#/$defs/permissions" },
+    "observed_permissions": { "$ref": "#/$defs/permissions" },
+    "confinement": { "$ref": "#/$defs/confinement" },
+    "context_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  },
+  "$defs": {
+    "authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["domain", "namespace", "provenance"],
+      "properties": {
+        "domain": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 },
+        "actor_id": { "type": "string" },
+        "authority_revision": { "type": "string" },
+        "provenance": { "type": "string", "minLength": 1 }
+      }
+    },
+    "permissions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["filesystem", "network", "credentials", "input_scope"],
+      "properties": {
+        "filesystem": { "$ref": "#/$defs/permission" },
+        "network": { "$ref": "#/$defs/permission" },
+        "credentials": { "$ref": "#/$defs/permission" },
+        "input_scope": { "$ref": "#/$defs/permission" }
+      }
+    },
+    "permission": { "enum": ["read_only", "workspace_write", "unrestricted", "unknown"] },
+    "confinement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "status", "provenance"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
